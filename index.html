@@ -72,6 +72,8 @@
   .add-row{display:flex; gap:10px; margin-bottom:22px}
   .add-row input{flex:1}
   .edit-input{flex:1}
+  input.time-in{flex:0 0 96px; width:96px}
+  .time-chip{font-size:11px; color:var(--muted); white-space:nowrap; flex:none}
   .section-label{font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:24px 0 10px}
   ol.line{list-style:none; margin:0; padding:0; counter-reset:n}
   ol.line li{counter-increment:n; display:flex; align-items:center; gap:10px; padding:12px 0; border-top:1px solid var(--line)}
@@ -213,7 +215,7 @@
     return ''+
       '<div class="card">'+
         prHTML+
-        '<p class="eyebrow">Your one thing'+(t.recur?' · ↻ recurring':'')+'</p>'+
+        '<p class="eyebrow">Your one thing'+(t.recur?' · ↻ recurring':'')+(t.time?' · ⏱ ~'+esc(t.time):'')+'</p>'+
         '<p class="the-one">'+ esc(t.text) +'</p>'+
         '<div class="actions">'+
           '<button class="btn-primary" id="done">Done</button>'+
@@ -255,6 +257,7 @@
           line += '<li class="'+top.trim()+'">'+
             '<span class="num">'+(i+1)+'</span>'+
             '<input type="text" class="edit-input" id="editInput" value="'+ esc(it.text) +'">'+
+            '<input type="text" class="time-in" id="editTime" value="'+ esc(it.time||"") +'" placeholder="~ time">'+
             '<button class="mini" data-act="saveedit" data-id="'+it.id+'" title="Save">✓</button>'+
             '<button class="mini x" data-act="canceledit" data-id="'+it.id+'" title="Cancel">✕</button>'+
           '</li>';
@@ -262,6 +265,7 @@
           line += '<li class="'+top.trim()+'">'+
             '<span class="num">'+(i+1)+'</span>'+
             '<span class="item-text">'+ (it.recur?'↻ ':'') + esc(it.text) +'</span>'+
+            (it.time?'<span class="time-chip">⏱ '+esc(it.time)+'</span>':'')+
             '<button class="mini" data-act="edit" data-id="'+it.id+'" title="Edit">✎</button>'+
             '<button class="mini'+(it.recur?' on':'')+'" data-act="recur" data-id="'+it.id+'" title="'+(it.recur?'Recurring: survives Done (click to make one-off)':'Mark as recurring')+'">↻</button>'+
             (i>0 ? '<button class="mini" data-act="totop" data-id="'+it.id+'" title="Make this #1">⇧#1</button>' : '')+
@@ -326,6 +330,7 @@
         '<div class="plan-head"><h2>Planning</h2><a class="prereq-link" href="prereq.html">Pre-Req map ↗</a></div>'+
         '<div class="add-row">'+
           '<input type="text" id="newTask" placeholder="Add a task to the line…" autocomplete="off">'+
+          '<input type="text" id="newTime" class="time-in" placeholder="~ time" autocomplete="off">'+
           '<button class="btn-primary" id="addTask">Add</button>'+
         '</div>'+
         '<p class="section-label">The line — top is your one thing</p>'+
@@ -365,11 +370,14 @@
     if(q("addTask")){
       var add = function(){
         var el=q("newTask"); var v=(el.value||"").trim(); if(!v) return;
-        state.queue.push({id:uid(), text:v}); save(); render();
+        var tel=q("newTime"); var tv=tel?(tel.value||"").trim():"";
+        var task={id:uid(), text:v}; if(tv) task.time=tv;
+        state.queue.push(task); save(); render();
         var n=document.getElementById("newTask"); if(n) n.focus();
       };
       q("addTask").onclick = add;
       q("newTask").onkeydown = function(e){ if(e.key==="Enter") add(); };
+      if(q("newTime")) q("newTime").onkeydown = function(e){ if(e.key==="Enter") add(); };
     }
     if(q("closePlan")) q("closePlan").onclick = function(){
       planning=false; if(state.mode!=="rest") state.mode="focus"; render();
@@ -385,6 +393,13 @@
       ei.focus();
       ei.setSelectionRange(ei.value.length, ei.value.length);
       ei.onkeydown = function(e){
+        if(e.key==="Enter"){ handle("saveedit", editId); }
+        else if(e.key==="Escape"){ handle("canceledit", editId); }
+      };
+    }
+    var eti = document.getElementById("editTime");
+    if(eti){
+      eti.onkeydown = function(e){
         if(e.key==="Enter"){ handle("saveedit", editId); }
         else if(e.key==="Escape"){ handle("canceledit", editId); }
       };
@@ -406,7 +421,11 @@
       var v = el ? (el.value||"").trim() : "";
       if(v){
         var qi = idx(state.queue, id);
-        if(qi>-1){ state.queue[qi].text = v; }
+        if(qi>-1){
+          state.queue[qi].text = v;
+          var tel2 = document.getElementById("editTime");
+          if(tel2){ var tv2=(tel2.value||"").trim(); if(tv2){ state.queue[qi].time=tv2; } else { delete state.queue[qi].time; } }
+        }
         else {
           var ii = idx(state.inbox, id);
           if(ii>-1){ state.inbox[ii].text = v; }

@@ -25,8 +25,9 @@ The app has two modes: a day-to-day **focus** view and a **planning** view.
 - I open it from the focus screen with the **Planning mode** button. It can be opened whenever I want — nothing locks it to a particular time of day.
 - It's the only place the whole list is revealed. Before opening it shows a quick confirm ("this reveals your whole list") as a small speed bump, but that's the only friction; it doesn't stop me opening it mid-task. Using it as a set nightly ritual is a habit I keep, not something the app enforces.
 - Here I set up the line: add tasks, reorder them, promote one to #1, and triage the thoughts I parked in the inbox during the day — each inbox item either gets added to the line or discarded.
+- When adding a task I can give it an optional **approximate time** ("45 min", "2 hours") in the small field next to the task box. It's editable later and shows next to the task in the line. On the focus screen, the current task's estimate appears next to it (e.g. "⏱ ~45 min"), so I know roughly what I'm committing to before I start.
 
-Everything — chores, errands, hobbies — lives in the same single line. There are no dates or times; the order is purely what I decide. The discipline is in consciously choosing what earns the #1 spot.
+Everything — chores, errands, hobbies — lives in the same single line. There are no fixed dates or clock times; the order is purely what I decide, and the time estimate is just a rough "how long will this take". The discipline is in consciously choosing what earns the #1 spot.
 
 ## Recurring tasks
 
