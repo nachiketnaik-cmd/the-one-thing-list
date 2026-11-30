@@ -73,7 +73,14 @@
   .add-row input{flex:1}
   .edit-input{flex:1}
   input.time-in{flex:0 0 96px; width:96px}
-  .time-chip{font-size:11px; color:var(--muted); white-space:nowrap; flex:none}
+  .time-chip{font-size:12px; font-weight:700; color:var(--ink); white-space:nowrap; flex:none; min-width:66px; text-align:right}
+  .row-menu{position:relative; flex:none}
+  .mini.dots{font-size:17px; line-height:1; padding:2px 9px}
+  .menu-pop{position:absolute; right:0; top:100%; margin-top:5px; background:var(--card); border:1px solid var(--line); border-radius:11px; box-shadow:0 6px 18px rgba(0,0,0,.16); padding:5px; z-index:30; display:flex; flex-direction:column; min-width:150px}
+  .menu-pop button{background:none; color:var(--ink); text-align:left; padding:9px 11px; border-radius:8px; font-weight:500; font-size:14px; width:100%}
+  .menu-pop button:hover{background:var(--soft)}
+  .menu-pop button.danger{color:var(--danger)}
+  a.btn-soft{display:inline-flex; align-items:center; padding:13px 18px; border-radius:11px; font-weight:600; text-decoration:none}
   .section-label{font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:24px 0 10px}
   ol.line{list-style:none; margin:0; padding:0; counter-reset:n}
   ol.line li{counter-increment:n; display:flex; align-items:center; gap:10px; padding:12px 0; border-top:1px solid var(--line)}
@@ -102,6 +109,7 @@
   var planning = false;     // in-memory only: always start on the task, never peeking the list
   var savedFlash = false;
   var editId = null;        // id of the item currently being edited, in planning mode
+  var menuId = null;        // id of the row whose ⋯ menu is open, in planning mode
 
   function today(){ return new Date().toISOString().slice(0,10); }
   function uid(){ return (Date.now().toString(36) + Math.random().toString(36).slice(2,7)); }
@@ -121,6 +129,28 @@
   function rollover(){ var t=today(); if(state.doneDate!==t){ state.done=0; state.doneDate=t; save(); } }
   function esc(s){ return String(s).replace(/[&<>"']/g,function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+
+  function parseMinutes(str){
+    if(!str) return 60;
+    var s=String(str).toLowerCase(), mins=0, matched=false;
+    var d=s.match(/(\d+(?:\.\d+)?)\s*(d|day|days)\b/);
+    var h=s.match(/(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours)\b/);
+    var m=s.match(/(\d+)\s*(m|min|mins|minute|minutes)\b/);
+    if(d){ mins+=parseFloat(d[1])*1440; matched=true; }
+    if(h){ mins+=parseFloat(h[1])*60; matched=true; }
+    if(m){ mins+=parseInt(m[1],10); matched=true; }
+    if(!matched){ var n=s.match(/(\d+(?:\.\d+)?)/); if(n){ mins=parseFloat(n[1])*60; matched=true; } } // bare number => hours
+    return (matched && mins>0) ? Math.round(mins) : 60;
+  }
+  function gcalUrl(title, timeStr){
+    var mins=parseMinutes(timeStr);
+    var start=new Date(); start.setMinutes(0,0,0); start.setHours(start.getHours()+1);
+    var end=new Date(start.getTime()+mins*60000);
+    function f(dt){ return dt.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,""); }
+    return "https://calendar.google.com/calendar/render?action=TEMPLATE"+
+           "&text="+encodeURIComponent(title)+
+           "&dates="+f(start)+"/"+f(end);
+  }
 
   function archiveTask(text, how){
     state.archive = state.archive || [];
@@ -215,10 +245,11 @@
     return ''+
       '<div class="card">'+
         prHTML+
-        '<p class="eyebrow">Your one thing'+(t.recur?' · ↻ recurring':'')+(t.time?' · ⏱ ~'+esc(t.time):'')+'</p>'+
+        '<p class="eyebrow">Your one thing'+(t.recur?' · ↻ recurring':'')+(t.time?' · <b>⏱ ~'+esc(t.time)+'</b>':'')+'</p>'+
         '<p class="the-one">'+ esc(t.text) +'</p>'+
         '<div class="actions">'+
           '<button class="btn-primary" id="done">Done</button>'+
+          '<a class="btn-soft" href="'+gcalUrl(t.text, t.time)+'" target="_blank" rel="noopener">📅 Add to Calendar</a>'+
         '</div>'+
       '</div>';
   }
@@ -265,13 +296,19 @@
           line += '<li class="'+top.trim()+'">'+
             '<span class="num">'+(i+1)+'</span>'+
             '<span class="item-text">'+ (it.recur?'↻ ':'') + esc(it.text) +'</span>'+
-            (it.time?'<span class="time-chip">⏱ '+esc(it.time)+'</span>':'')+
-            '<button class="mini" data-act="edit" data-id="'+it.id+'" title="Edit">✎</button>'+
-            '<button class="mini'+(it.recur?' on':'')+'" data-act="recur" data-id="'+it.id+'" title="'+(it.recur?'Recurring: survives Done (click to make one-off)':'Mark as recurring')+'">↻</button>'+
-            (i>0 ? '<button class="mini" data-act="totop" data-id="'+it.id+'" title="Make this #1">⇧#1</button>' : '')+
-            (i>0 ? '<button class="mini" data-act="up" data-id="'+it.id+'" title="Up">↑</button>' : '')+
-            (i<state.queue.length-1 ? '<button class="mini" data-act="down" data-id="'+it.id+'" title="Down">↓</button>' : '')+
-            '<button class="mini x" data-act="del" data-id="'+it.id+'" title="Remove">✕</button>'+
+            '<span class="time-chip">'+ (it.time?'⏱ '+esc(it.time):'') +'</span>'+
+            '<div class="row-menu">'+
+              '<button class="mini dots" data-act="menu" data-id="'+it.id+'" title="Options">⋯</button>'+
+              (menuId===it.id ?
+                '<div class="menu-pop">'+
+                  '<button data-act="edit" data-id="'+it.id+'">✎ Edit</button>'+
+                  (i>0 ? '<button data-act="totop" data-id="'+it.id+'">⇧ Make #1</button>' : '')+
+                  (i>0 ? '<button data-act="up" data-id="'+it.id+'">↑ Move up</button>' : '')+
+                  (i<state.queue.length-1 ? '<button data-act="down" data-id="'+it.id+'">↓ Move down</button>' : '')+
+                  '<button data-act="recur" data-id="'+it.id+'">↻ '+(it.recur?'Make one-off':'Make recurring')+'</button>'+
+                  '<button class="danger" data-act="del" data-id="'+it.id+'">✕ Delete</button>'+
+                '</div>' : '')+
+            '</div>'+
           '</li>';
         }
       });
@@ -380,7 +417,7 @@
       if(q("newTime")) q("newTime").onkeydown = function(e){ if(e.key==="Enter") add(); };
     }
     if(q("closePlan")) q("closePlan").onclick = function(){
-      planning=false; if(state.mode!=="rest") state.mode="focus"; render();
+      planning=false; menuId=null; if(state.mode!=="rest") state.mode="focus"; render();
     };
     if(q("dlArchive")) q("dlArchive").onclick = downloadArchive;
 
@@ -407,14 +444,15 @@
   }
 
   function openPlan(){
-    if(window.confirm("Open planning? This reveals your whole list.")){ planning=true; render(); }
+    if(window.confirm("Open planning? This reveals your whole list.")){ planning=true; menuId=null; render(); }
   }
 
   function idx(arr,id){ for(var i=0;i<arr.length;i++){ if(arr[i].id===id) return i; } return -1; }
 
   function handle(act, id){
     var i = idx(state.queue, id);
-    if(act==="edit"){ editId = id; render(); return; }
+    if(act==="menu"){ menuId = (menuId===id)?null:id; render(); return; }
+    if(act==="edit"){ editId = id; menuId = null; render(); return; }
     if(act==="canceledit"){ editId = null; render(); return; }
     if(act==="saveedit"){
       var el = document.getElementById("editInput");
@@ -438,7 +476,7 @@
     if(act==="up" && i>0){ var a=state.queue; var t=a[i]; a[i]=a[i-1]; a[i-1]=t; }
     else if(act==="down" && i>-1 && i<state.queue.length-1){ var b=state.queue; var u=b[i]; b[i]=b[i+1]; b[i+1]=u; }
     else if(act==="totop" && i>0){ var c=state.queue.splice(i,1)[0]; state.queue.unshift(c); }
-    else if(act==="del" && i>-1){ var rem=state.queue[i]; if(rem && !rem.recur){ archiveTask(rem.text,"deleted"); } state.queue.splice(i,1); }
+    else if(act==="del" && i>-1){ var rem=state.queue[i]; if(rem && !rem.recur){ archiveTask(rem.text,"deleted"); } state.queue.splice(i,1); menuId=null; }
     else if(act==="promote"){ var j=idx(state.inbox,id); if(j>-1){ state.queue.push(state.inbox.splice(j,1)[0]); } }
     else if(act==="trash"){ var k=idx(state.inbox,id); if(k>-1){ state.inbox.splice(k,1); } }
     else if(act==="recur"){ var ri=idx(state.queue,id); if(ri>-1){ state.queue[ri].recur = !state.queue[ri].recur; } }
@@ -446,6 +484,11 @@
     else if(act==="recurdel"){ var rd=idx(state.recurring,id); if(rd>-1){ state.recurring.splice(rd,1); } }
     save(); render();
   }
+
+  document.addEventListener("mousedown", function(e){
+    if(menuId && e.target && e.target.closest && !e.target.closest(".row-menu")){ menuId=null; render(); }
+  });
+  document.addEventListener("keydown", function(e){ if(e.key==="Escape" && menuId){ menuId=null; render(); } });
 
   render();
 })();
