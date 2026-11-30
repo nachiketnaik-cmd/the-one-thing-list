@@ -32,6 +32,7 @@
 
   /* Focus / rest */
   .eyebrow{font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0 0 14px}
+  .eyebrow .et{font-weight:700; color:var(--ink)}
   .the-one{font-size:29px; line-height:1.25; font-weight:600; margin:0; word-break:break-word}
   .prereqs{margin:0 0 16px}
   .pr-label{font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:0 0 4px}
@@ -245,7 +246,7 @@
     return ''+
       '<div class="card">'+
         prHTML+
-        '<p class="eyebrow">Your one thing'+(t.recur?' · ↻ recurring':'')+(t.time?' · <b>⏱ ~'+esc(t.time)+'</b>':'')+'</p>'+
+        '<p class="eyebrow">Your one thing'+(t.recur?' · ↻ recurring':'')+(t.time?' · <span class="et">⏱ ~'+esc(t.time)+'</span>':'')+'</p>'+
         '<p class="the-one">'+ esc(t.text) +'</p>'+
         '<div class="actions">'+
           '<button class="btn-primary" id="done">Done</button>'+
