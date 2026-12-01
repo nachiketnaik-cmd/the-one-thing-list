@@ -66,7 +66,9 @@
   .saved{color:var(--accent); font-weight:600}
 
   /* Planning */
-  .plan-head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:18px}
+  .plan-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; flex-wrap:wrap}
+  .plan-head-links{display:flex; align-items:center; gap:14px}
+  .plan-head-links .btn-soft{padding:7px 12px; font-size:14px; border-radius:9px}
   .prereq-link{color:var(--accent); text-decoration:none; font-size:13px; font-weight:600}
   .prereq-link:hover{text-decoration:underline}
   .plan-head h2{margin:0; font-size:20px}
@@ -365,7 +367,12 @@
 
     return ''+
       '<div class="card">'+
-        '<div class="plan-head"><h2>Planning</h2><a class="prereq-link" href="prereq.html">Pre-Req map ↗</a></div>'+
+        '<div class="plan-head"><h2>Planning</h2>'+
+          '<div class="plan-head-links">'+
+            '<button class="btn-soft" id="closePlan">← Back to one thing list</button>'+
+            '<a class="prereq-link" href="prereq.html">Pre-Req map ↗</a>'+
+          '</div>'+
+        '</div>'+
         '<div class="add-row">'+
           '<input type="text" id="newTask" placeholder="Add a task to the line…" autocomplete="off">'+
           '<input type="text" id="newTime" class="time-in" placeholder="~ time" autocomplete="off">'+
@@ -379,7 +386,6 @@
         inbox +
         '<p class="section-label">Removed tasks — last 50 kept</p>'+
         archiveHTML() +
-        '<div class="plan-foot actions"><button class="btn-soft" id="closePlan">Back to my one thing</button></div>'+
       '</div>';
   }
 
