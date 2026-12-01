@@ -72,6 +72,11 @@
   .prereq-link{color:var(--accent); text-decoration:none; font-size:13px; font-weight:600}
   .prereq-link:hover{text-decoration:underline}
   .plan-head h2{margin:0; font-size:20px}
+  .plan-cols{display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap}
+  .plan-col{flex:1 1 240px; min-width:230px; border:1px solid var(--line); border-radius:14px; padding:14px}
+  .plan-col .section-label{margin-top:2px}
+  .plan-col .add-row{flex-wrap:wrap; margin-bottom:12px}
+  .plan-col .add-row #newTask{flex:1 1 100%}
   .add-row{display:flex; gap:10px; margin-bottom:22px}
   .add-row input{flex:1}
   .edit-input{flex:1}
@@ -373,17 +378,23 @@
             '<a class="prereq-link" href="prereq.html">Pre-Req map ↗</a>'+
           '</div>'+
         '</div>'+
-        '<div class="add-row">'+
-          '<input type="text" id="newTask" placeholder="Add a task to the line…" autocomplete="off">'+
-          '<input type="text" id="newTime" class="time-in" placeholder="~ time" autocomplete="off">'+
-          '<button class="btn-primary" id="addTask">Add</button>'+
+        '<div class="plan-cols">'+
+          '<div class="plan-col">'+
+            '<div class="add-row">'+
+              '<input type="text" id="newTask" placeholder="Add a task to the line…" autocomplete="off">'+
+              '<input type="text" id="newTime" class="time-in" placeholder="~ time" autocomplete="off">'+
+              '<button class="btn-primary" id="addTask">Add</button>'+
+            '</div>'+
+            '<p class="section-label">The line — top is your one thing</p>'+
+            line +
+          '</div>'+
+          '<div class="plan-col">'+
+            '<p class="section-label">Inbox — thoughts to sort</p>'+
+            inbox +
+          '</div>'+
         '</div>'+
-        '<p class="section-label">The line — top is your one thing</p>'+
-        line +
         '<p class="section-label">Recurring — completed, send back when you need them</p>'+
         recur +
-        '<p class="section-label">Inbox — thoughts to sort</p>'+
-        inbox +
         '<p class="section-label">Removed tasks — last 50 kept</p>'+
         archiveHTML() +
       '</div>';
