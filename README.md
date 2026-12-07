@@ -62,6 +62,10 @@ On the **main focus screen**, the current task now lists its prerequisites in sm
 
 The app keeps the **last 50 tasks that left the line** — completed via Done, or deleted in planning — newest first, so you can look back at something you did but forgot. Recurring tasks are not included (they cycle via the Recurring area instead). In **Planning mode** there's a "Removed tasks" section listing them, with a **Download .md** button that writes them out to a `deleted-tasks.md` file on demand. (It's a static site with no server, so the file is generated when you click rather than updated silently in the background.)
 
+## Hourly reminders
+
+A **"🔔 Remind me hourly"** button on the focus screen turns on desktop notifications. Once I allow notifications, the app pops a reminder every hour showing my current one thing (and its time estimate). Because it's a plain website, this only runs **while a One Thing List tab is open** in the browser — if I close every tab, the reminders stop. Clicking the button again turns them off. The on/off choice is remembered in the browser.
+
 ## My data
 
 - Everything is stored in the browser's local storage on the device I'm using (my laptop). It is **not** synced across devices, and clearing site data resets the list. That's a deliberate trade-off for keeping the app dead simple with no backend.

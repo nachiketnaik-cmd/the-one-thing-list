@@ -122,13 +122,13 @@
 
   function today(){ return new Date().toISOString().slice(0,10); }
   function uid(){ return (Date.now().toString(36) + Math.random().toString(36).slice(2,7)); }
-  function defaultState(){ return { queue:[], inbox:[], recurring:[], archive:[], mode:"focus", done:0, doneDate:today() }; }
+  function defaultState(){ return { queue:[], inbox:[], recurring:[], archive:[], remind:false, mode:"focus", done:0, doneDate:today() }; }
 
   function load(){
     try{
       var s = JSON.parse(localStorage.getItem(KEY));
       if(!s || typeof s!=="object") return defaultState();
-      s.queue = s.queue||[]; s.inbox = s.inbox||[]; s.recurring = s.recurring||[]; s.archive = s.archive||[];
+      s.queue = s.queue||[]; s.inbox = s.inbox||[]; s.recurring = s.recurring||[]; s.archive = s.archive||[]; s.remind = s.remind||false;
       s.mode = s.mode||"focus"; s.done = s.done||0; s.doneDate = s.doneDate||today();
       return s;
     }catch(e){ return defaultState(); }
@@ -203,7 +203,40 @@
 
   function planFooterLink(){
     return '<div class="footer-link"><button class="btn-ghost" id="toPlan">Planning mode</button>'+
-           '<a class="btn-ghost" href="prereq.html">Pre-Req map ↗</a></div>';
+           '<a class="btn-ghost" href="prereq.html">Pre-Req map ↗</a>'+
+           '<button class="btn-ghost" id="remindBtn">'+(state.remind?'🔔 Reminder: on':'🔔 Remind me hourly')+'</button></div>';
+  }
+
+  var reminderTimer = null;
+  function remindOk(){ return state.remind && ("Notification" in window) && Notification.permission==="granted"; }
+  function fireReminder(){
+    if(!remindOk()) return;
+    var fresh; try{ fresh=JSON.parse(localStorage.getItem(KEY))||state; }catch(e){ fresh=state; }
+    var q0 = (fresh.queue && fresh.queue[0]) || null;
+    var body = q0 ? ("Your one thing: "+q0.text + (q0.time? "  (~"+q0.time+")" : "")) : "Nothing in your line — open to plan your one thing.";
+    try{ new Notification("The One Thing List", { body:body, tag:"otl-hourly", renotify:true }); }catch(e){}
+  }
+  function startReminders(){
+    if(reminderTimer || !remindOk()) return;
+    reminderTimer = setInterval(fireReminder, 60*60*1000);
+  }
+  function stopReminders(){ if(reminderTimer){ clearInterval(reminderTimer); reminderTimer=null; } }
+  function toggleReminders(){
+    if(state.remind){ state.remind=false; save(); stopReminders(); render(); return; }
+    if(!("Notification" in window)){ window.alert("This browser doesn't support notifications."); return; }
+    var fired=false;
+    var done = function(perm){
+      if(fired) return; fired=true;
+      if(perm==="granted"){
+        state.remind=true; save(); stopReminders(); startReminders();
+        try{ new Notification("The One Thing List", { body:"Hourly reminders on — I'll nudge you each hour while this tab stays open in Brave." }); }catch(e){}
+        render();
+      } else {
+        window.alert("Notifications are blocked for this site. Click the icon at the left of Brave's address bar, allow notifications, then try again.");
+      }
+    };
+    try{ var p = Notification.requestPermission(done); if(p && p.then){ p.then(done); } }
+    catch(e){ try{ Notification.requestPermission().then(done); }catch(e2){} }
   }
 
   function render(){
@@ -415,6 +448,7 @@
     };
     if(q("next")) q("next").onclick = function(){ state.mode="focus"; save(); render(); };
     if(q("toPlan")) q("toPlan").onclick = openPlan;
+    if(q("remindBtn")) q("remindBtn").onclick = toggleReminders;
     if(q("toPlan2")) q("toPlan2").onclick = function(){ planning=true; render(); };
 
     if(q("saveThought")) q("saveThought").onclick = function(){
@@ -510,6 +544,7 @@
   });
   document.addEventListener("keydown", function(e){ if(e.key==="Escape" && menuId){ menuId=null; render(); } });
 
+  startReminders();
   render();
 })();
 </script>
