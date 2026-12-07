@@ -64,7 +64,7 @@ The app keeps the **last 50 tasks that left the line** — completed via Done, o
 
 ## Hourly reminders
 
-A **"🔔 Remind me hourly"** button on the focus screen turns on desktop notifications. Once I allow notifications, the app pops a reminder every hour showing my current one thing (and its time estimate). Because it's a plain website, this only runs **while a One Thing List tab is open** in the browser — if I close every tab, the reminders stop. Clicking the button again turns them off. The on/off choice is remembered in the browser.
+A **"🔔 Remind me hourly"** button on the focus screen turns on desktop notifications. Once I allow notifications, the app pops a reminder every hour showing my current one thing (and its time estimate), and a live **"next in MM:SS" countdown** appears next to the button so I can see when the next one is due. The next-reminder time is saved, so reloading or revisiting the tab no longer restarts the hour, and if the tab was asleep past the due time it fires as soon as I come back to it. Because it's a plain website, this only runs **while a One Thing List tab is open** in the browser — if I close every tab, the reminders stop. Clicking the button again turns them off. The on/off choice is remembered in the browser.
 
 ## My data
 

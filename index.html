@@ -105,7 +105,8 @@
   .inbox li:first-child{border-top:none}
   .empty{color:var(--muted); font-size:14px; padding:6px 0}
   .plan-foot{margin-top:28px}
-  .footer-link{margin-top:20px; display:flex; gap:16px; justify-content:center; align-items:center}
+  .footer-link{margin-top:20px; display:flex; gap:16px; justify-content:center; align-items:center; flex-wrap:wrap}
+  .countdown{color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -204,40 +205,58 @@
   function planFooterLink(){
     return '<div class="footer-link"><button class="btn-ghost" id="toPlan">Planning mode</button>'+
            '<a class="btn-ghost" href="prereq.html">Pre-Req map ↗</a>'+
-           '<button class="btn-ghost" id="remindBtn">'+(state.remind?'🔔 Reminder: on':'🔔 Remind me hourly')+'</button></div>';
+           '<button class="btn-ghost" id="remindBtn">'+(state.remind?'🔔 Reminder: on':'🔔 Remind me hourly')+'</button>'+
+           (state.remind ? '<span class="countdown" id="remindCountdown">next in —</span>' : '')+
+           '</div>';
   }
 
-  var reminderTimer = null;
+  var remindTick = null;
+  var REMIND_MS = 60*60*1000;
   function remindOk(){ return state.remind && ("Notification" in window) && Notification.permission==="granted"; }
+  function scheduleNext(){ state.remindNext = Date.now() + REMIND_MS; save(); }
   function fireReminder(){
-    if(!remindOk()) return;
     var fresh; try{ fresh=JSON.parse(localStorage.getItem(KEY))||state; }catch(e){ fresh=state; }
     var q0 = (fresh.queue && fresh.queue[0]) || null;
     var body = q0 ? ("Your one thing: "+q0.text + (q0.time? "  (~"+q0.time+")" : "")) : "Nothing in your line — open to plan your one thing.";
     try{ new Notification("The One Thing List", { body:body, tag:"otl-hourly", renotify:true }); }catch(e){}
   }
-  function startReminders(){
-    if(reminderTimer || !remindOk()) return;
-    reminderTimer = setInterval(fireReminder, 60*60*1000);
+  function fmtCountdown(ms){
+    var s=Math.max(0,Math.floor(ms/1000)); var m=Math.floor(s/60); var ss=s%60;
+    return (m<10?"0":"")+m+":"+(ss<10?"0":"")+ss;
   }
-  function stopReminders(){ if(reminderTimer){ clearInterval(reminderTimer); reminderTimer=null; } }
+  function tick(){
+    if(!remindOk()){ stopTicker(); return; }
+    var now=Date.now();
+    if(!state.remindNext){ scheduleNext(); }
+    if(now >= state.remindNext){ fireReminder(); scheduleNext(); }
+    var el=document.getElementById("remindCountdown");
+    if(el){ el.textContent = "next in "+fmtCountdown((state.remindNext||now)-now); }
+  }
+  function startTicker(){
+    if(remindTick || !remindOk()) return;
+    if(!state.remindNext) scheduleNext();
+    remindTick = setInterval(tick, 1000);
+    tick();
+  }
+  function stopTicker(){ if(remindTick){ clearInterval(remindTick); remindTick=null; } }
   function toggleReminders(){
-    if(state.remind){ state.remind=false; save(); stopReminders(); render(); return; }
+    if(state.remind){ state.remind=false; delete state.remindNext; save(); stopTicker(); render(); return; }
     if(!("Notification" in window)){ window.alert("This browser doesn't support notifications."); return; }
     var fired=false;
     var done = function(perm){
       if(fired) return; fired=true;
       if(perm==="granted"){
-        state.remind=true; save(); stopReminders(); startReminders();
-        try{ new Notification("The One Thing List", { body:"Hourly reminders on — I'll nudge you each hour while this tab stays open in Brave." }); }catch(e){}
-        render();
+        state.remind=true; scheduleNext();
+        try{ new Notification("The One Thing List", { body:"Hourly reminders on — the countdown starts now. I'll nudge you each hour while this tab stays open." }); }catch(e){}
+        stopTicker(); startTicker(); render();
       } else {
         window.alert("Notifications are blocked for this site. Click the icon at the left of Brave's address bar, allow notifications, then try again.");
       }
     };
-    try{ var p = Notification.requestPermission(done); if(p && p.then){ p.then(done); } }
-    catch(e){ try{ Notification.requestPermission().then(done); }catch(e2){} }
+    try{ var r = Notification.requestPermission(); if(r && r.then){ r.then(done); } else { Notification.requestPermission(done); } }
+    catch(e){ try{ Notification.requestPermission(done); }catch(e2){} }
   }
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) tick(); });
 
   function render(){
     rollover();
@@ -544,7 +563,7 @@
   });
   document.addEventListener("keydown", function(e){ if(e.key==="Escape" && menuId){ menuId=null; render(); } });
 
-  startReminders();
+  startTicker();
   render();
 })();
 </script>
